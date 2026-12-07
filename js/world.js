@@ -5,10 +5,14 @@
 (function (root, factory) {
   const Geo = (typeof window !== 'undefined' && window.Geo) ? window.Geo
     : (typeof require === 'function' ? require('./geo.js') : root.Geo);
-  const api = factory(Geo);
+  /* Migrate 惰性取用：migrate.js 依赖本模块，顶层 require 会形成循环依赖 */
+  const getMigrate = () => (typeof window !== 'undefined' && window.Migrate)
+    ? window.Migrate
+    : (typeof require === 'function' ? require('./migrate.js') : root.Migrate);
+  const api = factory(Geo, getMigrate);
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.World = api;
-})(typeof self !== 'undefined' ? self : globalThis, function (Geo) {
+})(typeof self !== 'undefined' ? self : globalThis, function (Geo, getMigrate) {
   'use strict';
 
   const W = 1280, H = 820;
@@ -507,11 +511,11 @@
   /* ---------- 存档 ---------- */
 
   function serialize(s) {
-    return {
-      version: 1,
+    const data = {
+      version: 2,
       savedAt: new Date().toISOString(),
       t: s.t,
-      mode: 'main',
+      mode: s.mode === 'tape' ? 'tape' : 'main',
       ship: { x: s.ship.x, y: s.ship.y, heading: s.ship.heading },
       cmd: {
         lampRel: s.cmd.lampRel, m1Rel: s.cmd.m1Rel, m2Rel: s.cmd.m2Rel,
@@ -531,11 +535,24 @@
       events: s.events.slice(-48),
       markers: s.markers.filter(m => m.ttl >= 9000)
     };
+    if (s.mode === 'tape') {
+      const Migrate = getMigrate();
+      if (Migrate) data.tape = Migrate.tapeSaveFields(s);
+    }
+    return data;
   }
 
   function deserialize(data) {
+    /* v2 磁带（迁移回放）存档：由迁移模块从存档内嵌的新档案重建 */
+    if (data && data.version >= 2 && data.tape) {
+      const Migrate = getMigrate();
+      if (Migrate) {
+        const restored = Migrate.restoreTapeState(data);
+        if (restored) return restored;
+      }
+    }
     const s = createState('main');
-    if (!data || data.version !== 1) return s;
+    if (!data || (data.version !== 1 && data.version !== 2)) return s;
     s.t = data.t || 0;
     if (data.ship) Object.assign(s.ship, data.ship);
     if (data.cmd) Object.assign(s.cmd, data.cmd);

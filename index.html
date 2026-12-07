@@ -34,11 +34,25 @@
     <nav class="top-actions">
       <button class="btn btn-ghost" data-open="replayModal">对照回放</button>
       <button class="btn btn-ghost" data-open="tapeModal">旧船录像</button>
+      <button class="btn btn-amber" data-open="migrateModal">旧带迁移</button>
       <button class="btn btn-ghost" data-open="shoreModal">岸景比对</button>
       <button class="btn btn-ghost" data-open="saveModal">航程存档</button>
       <button class="btn btn-ghost" data-open="helpModal">玩法</button>
     </nav>
   </header>
+
+  <div class="switch-bar" id="tapePlayBar" hidden>
+    <span class="switch-label">迁移回放：</span>
+    <button class="btn btn-small" id="tpPlayPause">暂停</button>
+    <input type="range" id="tpScrub" min="0" max="48" step="0.1" value="0" class="scrub tp-scrub">
+    <span class="time-readout" id="tpTime">0.0s</span>
+    <div class="segmented" id="tpRefSwitch">
+      <button data-ref="new" class="active">新档案参照</button>
+      <button data-ref="old">切回旧参照</button>
+    </div>
+    <button class="toggle-btn" id="tpTakeM2" aria-pressed="false"><span class="toggle-led"></span>第二玩家接管次镜</button>
+    <span class="switch-hint" id="tpHint">迁移档案驱动光路；切回旧参照即按原始双指针刻度重试</span>
+  </div>
 
   <div class="switch-bar">
     <span class="switch-label">单机岗位切换：</span>
@@ -230,6 +244,8 @@
       <p>「对照回放」内置两段开头镜角完全相同的录像式推演：甲段由舵手带船转向（整船镜架随船首一起转）；乙段船姿不变，桅顶玩家只转中继镜身。注意反射增益：镜身转 δ，反射光转 2δ。可用时间轴拖动逐帧比较。</p>
       <h3>旧船录像与原始岸景</h3>
       <p>「旧船录像」附带一份只记录屏幕上两根指针读数的旧带（<code>assets/old_voyage_log</code>，含 JS/JSON/CSV），播放器只渲染两根指针；「岸景比对」保留原始岸景 SVG（<code>assets/shore_original.svg</code>），可用擦除滑杆与同坐标的当前海图实时渲染叠加比对。</p>
+      <h3>旧带迁移室</h3>
+      <p>「旧带迁移」把只存两枚屏幕刻度的旧回放换算为新档案，分别保存<b>船体姿态、两座镜架的局部轴与帆的身份</b>。海面平稳且岸灯标记可见的帧由岸标方位自动反算视角；船体掉头、观察窗转动而岸灯被桅杆挡住的区段，同一旧刻度对应两根反射方向，需要在试放视图里于两个候选间补选——只有候选光束真正命中正确帆的区段才提交，得不到旁证的帧继续保留原始采样。随仓提供两段样片：一段岸标全程可见（自动换算），一段掉头时一座岸灯被桅杆挡住（人工补选）。可在受光帆的光斑轨迹中点选入港前最后一次反射核验帆与时刻；迁移后的档案能进协作舱继续游玩，第二玩家可接管次镜，并可随时切回旧参照重试。重复打开旧局不会再叠加一次船体转角。</p>
       <h3>存档</h3>
       <p>航程自动保存在本机浏览器（每 5 秒及切后台时），保存船姿与两人全部输入角、轨迹与进度；「航程存档」可手动保存、导出/导入 JSON、清除存档。重新打开页面点「继续上次登船」即可从半途配合。</p>
     </div>
@@ -322,6 +338,88 @@
   </div>
 </div>
 
+<!-- ============ 旧带迁移室 ============ -->
+<div class="modal-overlay" id="migrateModal">
+  <div class="modal modal-migrate">
+    <header class="modal-head">
+      <h2>旧带迁移室 · 双指针刻度 → 船姿 / 镜架局部轴 / 帆身份</h2>
+      <button class="close-btn" data-close aria-label="关闭">×</button>
+    </header>
+
+    <div class="migrate-toolbar">
+      <label class="mig-select-label">选择旧带
+        <select id="mgSource"></select>
+      </label>
+      <button class="btn btn-amber" id="mgRunBtn">换算为新档案</button>
+      <span class="mig-hint" id="mgHint">新档案分别保存船体姿态、两座镜架的局部轴与帆的身份；只有得到旁证的区段才会提交。</span>
+    </div>
+
+    <div class="mig-status" id="mgStatus" hidden>
+      <div class="mg-stat"><b id="mgAuto">0</b><span>岸标自动换算</span></div>
+      <div class="mg-stat"><b id="mgManual">0</b><span>试放补选确认</span></div>
+      <div class="mg-stat"><b id="mgRaw">0</b><span>保留原始采样</span></div>
+      <div class="mg-stat"><b id="mgAmb">0</b><span>待补选</span></div>
+      <div class="mg-stat"><b id="mgSail">0</b><span>命中正确帆帧</span></div>
+    </div>
+
+    <!-- 区段时间轴（色带：auto 绿 / ambiguous 琥珀 / manual 蓝 / raw 灰） -->
+    <div class="mg-band-wrap">
+      <canvas id="mgBand" class="mg-band"></canvas>
+      <div class="mg-band-cursor" id="mgBandCursor"></div>
+    </div>
+    <div class="mg-band-legend">
+      <i class="sw sw-auto"></i>岸标自动
+      <i class="sw sw-amb"></i>掉头待补选
+      <i class="sw sw-manual"></i>人工确认
+      <i class="sw sw-raw"></i>原始采样保留
+      <span class="mg-click-hint">点击色带定位试放帧</span>
+    </div>
+
+    <!-- 试放视图：两个候选船首向各渲染一条候选光路 -->
+    <div class="mg-trial" id="mgTrial" hidden>
+      <div class="mg-trial-cell">
+        <h3>候选甲 · 岸标支架插值船首向 <span class="mg-pick-tag" id="mgTag0"></span></h3>
+        <div class="canvas-wrap mg-canvas"><canvas id="mgCanvas0"></canvas></div>
+        <div class="mg-trial-readout" id="mgRead0"></div>
+      </div>
+      <div class="mg-trial-cell">
+        <h3>候选乙 · 支架前值保持船首向 <span class="mg-pick-tag" id="mgTag1"></span></h3>
+        <div class="canvas-wrap mg-canvas"><canvas id="mgCanvas1"></canvas></div>
+        <div class="mg-trial-readout" id="mgRead1"></div>
+      </div>
+    </div>
+
+    <div class="mg-seg-actions" id="mgSegActions" hidden>
+      <span class="mg-seg-info" id="mgSegInfo"></span>
+      <button class="btn btn-small" id="mgPick0">采用候选甲</button>
+      <button class="btn btn-small" id="mgPick1">采用候选乙</button>
+      <button class="btn btn-small btn-danger" id="mgKeepRaw">保留原采样</button>
+    </div>
+
+    <div class="transport" id="mgTransport" hidden>
+      <button class="btn btn-small" id="mgPlay">暂停</button>
+      <input type="range" id="mgScrub" min="0" max="48" step="0.1" value="0" class="scrub">
+      <span class="time-readout" id="mgTime">0.0s / 48.0s</span>
+      <span class="mg-frame-status" id="mgFrameStatus"></span>
+    </div>
+
+    <div class="mg-verify" id="mgVerify" hidden>
+      <div class="mg-verify-head">
+        <h3>光斑核验 · 在受光帆的光斑轨迹中点选入港前最后一次反射</h3>
+        <button class="btn btn-small" id="mgLastRefl">定位最后反射</button>
+      </div>
+      <div class="canvas-wrap mg-verify-canvas"><canvas id="mgVerifyCanvas"></canvas></div>
+      <div class="mg-verify-result" id="mgVerifyResult">尚未点选。金色轨迹上的圆点即历次命中帆面的反射点。</div>
+    </div>
+
+    <div class="mg-final-actions" id="mgFinal" hidden>
+      <button class="btn btn-amber" id="mgPlayArchiveBtn">进协作舱播放迁移档案（可继续游玩）</button>
+      <button class="btn" id="mgExportBtn">导出新档案 JSON</button>
+    </div>
+    <p class="replay-note">平稳海面且岸灯标记可见的帧由岸标方位自动反算船首向；船体掉头、观察窗转动且岸灯被桅杆挡住时，同一旧刻度对应两根反射方向，须在上方试放视图补选——只有候选光束真正命中正确帆（身份 <code id="mgSailId"></code>）的区段才提交，其余帧保留原始采样。对已迁移档案重复换算不会再叠加一次船体转角。</p>
+  </div>
+</div>
+
 <!-- ============ 岸景比对 ============ -->
 <div class="modal-overlay" id="shoreModal">
   <div class="modal modal-wide">
@@ -379,8 +477,11 @@
 
 <script src="js/geo.js"></script>
 <script src="js/world.js"></script>
+<script src="js/migrate.js"></script>
 <script src="js/render.js"></script>
 <script src="assets/old_voyage_log.js"></script>
+<script src="assets/clip-calm-01.js"></script>
+<script src="assets/clip-turn-02.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

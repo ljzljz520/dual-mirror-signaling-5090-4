@@ -85,6 +85,7 @@
     drawSea(ctx, s, view, u);
     if (view === 'chart') drawChartGrid(ctx, u);
     drawShore(ctx, s, u, view);
+    if (window.Migrate) drawBeacons(ctx, s, u, view, opts);
     drawTracks(ctx, s, u);
     drawIslands(ctx, s, u);
     if (opts.trail !== false) drawTrail(ctx, s, u);
@@ -211,6 +212,40 @@
     ctx.quadraticCurveTo(x, y + size * 0.85, x + size * 0.55, y + size * 0.25);
     ctx.stroke();
     ctx.restore();
+  }
+
+  /* 岸灯标记：固定世界坐标，迁移换算的视角旁证来源 */
+  function drawBeacons(ctx, s, u, view, opts) {
+    const showName = view === 'chart' || opts.labels !== false;
+    for (const b of window.Migrate.BEACONS) {
+      const pulse = 0.6 + 0.4 * Math.sin(s.t * 2 + b.x);
+      ctx.save();
+      const glow = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, 26 * u);
+      glow.addColorStop(0, b.color);
+      glow.addColorStop(1, b.color + '00');
+      ctx.globalAlpha = 0.55 + 0.3 * pulse;
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(b.x, b.y, 26 * u, 0, Geo.TAU); ctx.fill();
+      ctx.globalAlpha = 1;
+      /* 灯桩 */
+      ctx.strokeStyle = '#3a2817'; ctx.lineWidth = 3.4 * u;
+      ctx.beginPath(); ctx.moveTo(b.x, b.y + 14 * u); ctx.lineTo(b.x, b.y); ctx.stroke();
+      ctx.beginPath(); ctx.arc(b.x, b.y, 4.6 * u, 0, Geo.TAU);
+      ctx.fillStyle = b.color; ctx.fill();
+      ctx.strokeStyle = '#fff6d8'; ctx.lineWidth = 1.2 * u; ctx.stroke();
+      if (showName) {
+        const name = b.name || b.id;
+        ctx.font = `${12 * u}px "Noto Sans SC", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillStyle = 'rgba(7,20,30,0.72)';
+        const tw = ctx.measureText(name).width;
+        roundRect(ctx, b.x - tw / 2 - 6 * u, b.y - 30 * u, tw + 12 * u, 17 * u, 4 * u);
+        ctx.fill();
+        ctx.fillStyle = b.color;
+        ctx.fillText(name, b.x, b.y - 18 * u);
+      }
+      ctx.restore();
+    }
   }
 
   function drawTracks(ctx, s, u) {
