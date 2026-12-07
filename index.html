@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>船员协作舱 · 双镜传光</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body data-focus="both">
+
+<div id="app">
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-icon" viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">
+        <circle cx="24" cy="24" r="22" fill="none" stroke="#c9a86a" stroke-width="2"/>
+        <path d="M24 8 L24 30 M24 30 L14 22 M24 30 L34 22" stroke="#ffd166" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        <path d="M10 34 Q24 42 38 34" stroke="#7ef9ff" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        <circle cx="24" cy="8" r="3" fill="#fff3c4"/>
+      </svg>
+      <div class="brand-text">
+        <h1>船员协作舱 · 双镜传光</h1>
+        <span class="sub">鹭号驶过浮岛水域 —— 桅顶灯 → 中继镜 M1 → 甲板镜 M2 → 岸上小帆</span>
+      </div>
+    </div>
+    <div class="hud">
+      <div class="hud-meter" title="累计照射时长达到 12 秒，真港才会显现">
+        <div class="hud-meter-head"><span>受光累积</span><b id="illumText">0.0 / 12.0 s</b></div>
+        <div class="bar"><i id="illumBar"></i></div>
+      </div>
+      <div class="hud-chip" id="streakChip" title="当前连续照中时长">连续 <b id="streakText">0.0s</b></div>
+      <div class="hud-chip" id="timeChip">T+<b id="timeText">00:00</b></div>
+      <div class="hud-chip port-chip" id="portChip"><span class="dot"></span><span id="portText">真港未现</span></div>
+    </div>
+    <nav class="top-actions">
+      <button class="btn btn-ghost" data-open="replayModal">对照回放</button>
+      <button class="btn btn-ghost" data-open="tapeModal">旧船录像</button>
+      <button class="btn btn-ghost" data-open="shoreModal">岸景比对</button>
+      <button class="btn btn-ghost" data-open="saveModal">航程存档</button>
+      <button class="btn btn-ghost" data-open="helpModal">玩法</button>
+    </nav>
+  </header>
+
+  <div class="switch-bar">
+    <span class="switch-label">单机岗位切换：</span>
+    <div class="segmented" id="focusSwitch">
+      <button data-focus="both" class="active">双岗同屏</button>
+      <button data-focus="p1">桅顶岗 P1</button>
+      <button data-focus="p2">甲板岗 P2</button>
+    </div>
+    <span class="switch-hint">两位玩家可同键盘同时操作；鼠标可拖动任一表盘</span>
+  </div>
+
+  <main class="layout" id="layout">
+    <!-- ============ P1 桅顶岗位 ============ -->
+    <section class="station station-p1" id="stationP1">
+      <header class="station-head">
+        <span class="role-badge p1">P1 桅顶 · 灯手 / 中继镜</span>
+        <div class="station-title">桅顶视图</div>
+        <div class="status-chips">
+          <span class="chip chip-wait" id="chipLamp">灯→M1 待对齐</span>
+          <span class="chip chip-wait" id="chipM1">M1→M2 待接通</span>
+        </div>
+      </header>
+      <div class="canvas-wrap view-mast">
+        <canvas id="mastCanvas"></canvas>
+        <div class="view-tag tag-p1">桅顶机位 · 镜架随船体摇摆</div>
+      </div>
+      <div class="controls p1-controls">
+        <div class="dial-row">
+          <div class="dial dial-p1" id="dialLamp" role="slider" aria-label="灯头方位" aria-valuemin="-180" aria-valuemax="180" tabindex="0">
+            <div class="dial-ticks"></div>
+            <div class="dial-needle" id="needleLamp"></div>
+            <div class="dial-cap"></div>
+          </div>
+          <div class="dial-info">
+            <div class="dial-label">灯头方位（把灯光压在 M1 镜段上）<span class="dial-value" id="valLamp">0°</span></div>
+            <input type="range" min="-180" max="180" step="0.5" value="0" id="rangeLamp" class="range-p1" aria-label="灯头方位滑块">
+            <div class="nudge-row">
+              <button class="nudge" data-nudge="lampRel:-3" aria-label="灯头减三度">−3°</button>
+              <button class="nudge" data-nudge="lampRel:3" aria-label="灯头加三度">＋3°</button>
+              <span class="key-hint"><kbd>A</kbd>/<kbd>D</kbd> 转灯头</span>
+            </div>
+          </div>
+        </div>
+        <div class="dial-row">
+          <div class="dial dial-p1" id="dialM1" role="slider" aria-label="中继镜转角" aria-valuemin="-180" aria-valuemax="180" tabindex="0">
+            <div class="dial-ticks"></div>
+            <div class="dial-needle" id="needleM1"></div>
+            <div class="dial-cap"></div>
+          </div>
+          <div class="dial-info">
+            <div class="dial-label">中继镜 M1 镜身角（把反射光送进 M2 镜段）<span class="dial-value" id="valM1">0°</span></div>
+            <input type="range" min="-180" max="180" step="0.5" value="0" id="rangeM1" class="range-p1" aria-label="中继镜角滑块">
+            <div class="nudge-row">
+              <button class="nudge" data-nudge="m1Rel:-3">−3°</button>
+              <button class="nudge" data-nudge="m1Rel:3">＋3°</button>
+              <span class="key-hint"><kbd>W</kbd>/<kbd>S</kbd> 转中继镜</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ P2 甲板岗位 ============ -->
+    <section class="station station-p2" id="stationP2">
+      <header class="station-head">
+        <span class="role-badge p2">P2 甲板 · 第二镜手</span>
+        <div class="station-title">甲板视图</div>
+        <div class="status-chips">
+          <span class="chip chip-wait" id="chipM2">M2→帆 待追踪</span>
+        </div>
+      </header>
+      <div class="canvas-wrap view-deck">
+        <canvas id="deckCanvas"></canvas>
+        <div class="view-tag tag-p2">甲板机位 · 瞄准岸上滑行小帆</div>
+      </div>
+      <div class="controls p2-controls">
+        <div class="dial-row">
+          <div class="dial dial-p2" id="dialM2" role="slider" aria-label="第二镜转角" aria-valuemin="-180" aria-valuemax="180" tabindex="0">
+            <div class="dial-ticks"></div>
+            <div class="dial-needle" id="needleM2"></div>
+            <div class="dial-cap"></div>
+          </div>
+          <div class="dial-info">
+            <div class="dial-label">第二镜 M2 镜身角（让光束跟住小帆）<span class="dial-value" id="valM2">0°</span></div>
+            <input type="range" min="-180" max="180" step="0.5" value="0" id="rangeM2" class="range-p2" aria-label="第二镜角滑块">
+            <div class="nudge-row">
+              <button class="nudge" data-nudge="m2Rel:-3">−3°</button>
+              <button class="nudge" data-nudge="m2Rel:3">＋3°</button>
+              <span class="key-hint"><kbd>←</kbd>/<kbd>→</kbd> 转第二镜（<kbd>J</kbd>/<kbd>L</kbd> 同义）</span>
+            </div>
+          </div>
+        </div>
+        <div class="strategy-row">
+          <button class="toggle-btn" id="holdBtn" aria-pressed="false">
+            <span class="toggle-led"></span>保持镜架角度 <kbd>Space</kbd>
+          </button>
+          <button class="toggle-btn" id="chaseBtn" aria-pressed="false">
+            <span class="toggle-led"></span>主动追帆辅助 <kbd>F</kbd>
+          </button>
+          <span class="strategy-hint">失光时二选一：锁住当前指令角等光回来，或持续追帆</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 海图 ============ -->
+    <section class="chart-panel">
+      <header class="chart-head">
+        <span class="role-badge chart">海图 · 受光帆光斑轨迹投影</span>
+        <label class="chk"><input type="checkbox" id="toggleTrail" checked> 轨迹投影</label>
+        <label class="chk"><input type="checkbox" id="toggleLabels" checked> 标注</label>
+        <div class="chart-legend">
+          <i class="lg lg-lamp"></i>桅灯
+          <i class="lg lg-m1"></i>M1
+          <i class="lg lg-m2"></i>M2
+          <i class="lg lg-trail"></i>光斑轨迹
+          <i class="lg lg-decoy"></i>诱饵
+        </div>
+      </header>
+      <div class="canvas-wrap view-chart">
+        <canvas id="chartCanvas"></canvas>
+      </div>
+      <div class="below-chart">
+        <div class="log-panel">
+          <h3>协作日志</h3>
+          <ul id="eventLog" class="event-log"></ul>
+        </div>
+        <div class="report-panel">
+          <h3>短暂失光 · 重新入光复盘</h3>
+          <div id="reportBody" class="report-body">
+            <p class="report-empty">浮岛横过光路时触发。复盘会比较：失光前落点、重新入光的实际落点、以及「保持镜架」推算落点；错误接力会照亮旁边的红色诱饵。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="statusbar">
+    <span id="saveStatus" class="save-status">航程尚未保存</span>
+    <span class="sep">|</span>
+    <span>光路严格沿 L→M1→M2 与两面镜的<b>实际有限镜段</b>逐次反射；扫过帆缘只产生极少照射，须持续照中累积时长。</span>
+  </footer>
+</div>
+
+<!-- ============ 登船 / 开始 ============ -->
+<div class="modal-overlay open" id="startModal">
+  <div class="modal modal-start">
+    <div class="start-emblem">
+      <svg viewBox="0 0 120 120" width="96" height="96" aria-hidden="true">
+        <circle cx="60" cy="60" r="54" fill="none" stroke="#c9a86a" stroke-width="2"/>
+        <path d="M60 18 L60 66 M60 66 L40 50 M60 66 L80 50" stroke="#ffd166" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M24 82 Q60 98 96 82" stroke="#7ef9ff" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <circle cx="60" cy="18" r="5" fill="#fff3c4"/>
+        <rect x="52" y="70" width="16" height="10" rx="2" fill="#9a7448"/>
+      </svg>
+    </div>
+    <h2>船员协作舱 · 双人传光</h2>
+    <p class="start-lead">船过有遮挡的浮岛水域。桅顶玩家把灯光送到中继镜 <b>M1</b>，甲板玩家转动第二面镜 <b>M2</b>，让光束跟住岸上滑行的小帆。把帆上的光斑轨迹投回海图，累积足够照射时长，真正可驶入的港口才会显露。</p>
+    <div class="start-roles">
+      <div class="role-card p1"><h4>P1 桅顶岗位</h4><p>灯头对准 M1 镜段（<kbd>A</kbd>/<kbd>D</kbd>），转动中继镜身把反射光送进 M2（<kbd>W</kbd>/<kbd>S</kbd>）。</p></div>
+      <div class="role-card p2"><h4>P2 甲板岗位</h4><p>转动 M2 跟帆（<kbd>←</kbd>/<kbd>→</kbd>）；失光时可锁定镜架（<kbd>Space</kbd>）或开追帆辅助（<kbd>F</kbd>）。</p></div>
+    </div>
+    <div class="start-actions">
+      <button class="btn btn-primary" id="continueBtn" hidden>继续上次登船</button>
+      <button class="btn btn-amber" id="newGameBtn">开始新航程</button>
+      <button class="btn btn-ghost" data-open="helpModal">查看完整玩法</button>
+    </div>
+    <p class="start-saveinfo" id="startSaveInfo"></p>
+  </div>
+</div>
+
+<!-- ============ 玩法帮助 ============ -->
+<div class="modal-overlay" id="helpModal">
+  <div class="modal modal-doc">
+    <header class="modal-head"><h2>玩法与光学规则</h2><button class="close-btn" data-close aria-label="关闭">×</button></header>
+    <div class="doc-body">
+      <h3>任务</h3>
+      <p>鹭号沿浮岛水域航行，船体摇摆会持续改变镜架朝向。完整光路为 <b>桅灯 L → 中继镜 M1 → 甲板镜 M2 → 岸上滑行小帆</b>。每一段都必须与镜子的<b>实际有限镜段</b>相交，反射严格遵循反射定律；镜段之外、浮岛与岸线都会截断光束。</p>
+      <h3>两人独立控件与视图</h3>
+      <ul>
+        <li><b>P1 桅顶舱</b>：独立的桅顶视图与两个表盘——灯头方位（保证 L→M1 命中）、M1 镜身角（保证 M1→M2 落入 M2 镜段并微调末段）。</li>
+        <li><b>P2 甲板舱</b>：独立的甲板视图与 M2 表盘，负责把末段光束压在滑行小帆上。</li>
+        <li>单机可在顶部「岗位切换」中聚焦任一岗位；两位玩家也可共用一块键盘同时操作，鼠标/触屏可拖表盘与滑块。</li>
+      </ul>
+      <h3>持续照中与真港</h3>
+      <p>只有光束终点真正落在小帆布面上才累计照射时长；快速扫过帆缘每帧只贡献极小时间。帆上光斑会逐点投回海图形成金色轨迹。累计 <b>12 秒</b>照射后，海图北端雾中真正可驶入的港口与航道才会亮起。</p>
+      <h3>短暂失光与错误接力</h3>
+      <p>浮岛会两次横过走廊造成数秒失光。失光期间 P2 可以「保持镜架角度」（指令角冻结，船摇仍在）或开启「主动追帆辅助」。光路恢复后，复盘卡会比较失光前落点、实际落点与保持策略推算落点；若接力角度错误，光束会落到小帆旁边的<b>红色诱饵假帆</b>上并记录警告。</p>
+      <h3>两段对照回放</h3>
+      <p>「对照回放」内置两段开头镜角完全相同的录像式推演：甲段由舵手带船转向（整船镜架随船首一起转）；乙段船姿不变，桅顶玩家只转中继镜身。注意反射增益：镜身转 δ，反射光转 2δ。可用时间轴拖动逐帧比较。</p>
+      <h3>旧船录像与原始岸景</h3>
+      <p>「旧船录像」附带一份只记录屏幕上两根指针读数的旧带（<code>assets/old_voyage_log</code>，含 JS/JSON/CSV），播放器只渲染两根指针；「岸景比对」保留原始岸景 SVG（<code>assets/shore_original.svg</code>），可用擦除滑杆与同坐标的当前海图实时渲染叠加比对。</p>
+      <h3>存档</h3>
+      <p>航程自动保存在本机浏览器（每 5 秒及切后台时），保存船姿与两人全部输入角、轨迹与进度；「航程存档」可手动保存、导出/导入 JSON、清除存档。重新打开页面点「继续上次登船」即可从半途配合。</p>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 对照回放室 ============ -->
+<div class="modal-overlay" id="replayModal">
+  <div class="modal modal-wide">
+    <header class="modal-head">
+      <h2>对照回放室 · 相同起始镜角的两段安排</h2>
+      <button class="close-btn" data-close aria-label="关闭">×</button>
+    </header>
+    <div class="replay-init" id="replayInit"></div>
+    <div class="replay-grid">
+      <div class="replay-cell">
+        <h3><span class="cell-tag tag-a">甲</span> 舵手带船转向</h3>
+        <div class="canvas-wrap replay-canvas"><canvas id="replayCanvasA"></canvas></div>
+        <div class="replay-readouts">
+          <span>船首变化 <b id="raHeading">0.0°</b></span>
+          <span>舵角 <b id="raRudder">0°</b></span>
+          <span class="ro-kind" id="raKind">—</span>
+        </div>
+      </div>
+      <div class="replay-cell">
+        <h3><span class="cell-tag tag-b">乙</span> 桅顶玩家只转镜身</h3>
+        <div class="canvas-wrap replay-canvas"><canvas id="replayCanvasB"></canvas></div>
+        <div class="replay-readouts">
+          <span>M1 镜身变化 <b id="rbTurn">0.0°</b></span>
+          <span>船首变化 <b id="rbHeading">0.0°</b></span>
+          <span class="ro-kind" id="rbKind">—</span>
+        </div>
+      </div>
+    </div>
+    <div class="replay-spark-wrap">
+      <canvas id="replayChart"></canvas>
+      <div class="spark-legend"><i class="lg lg-a"></i>甲 落点 Y 时序 <i class="lg lg-b"></i>乙 落点 Y 时序（世界坐标，越小越靠北）</div>
+    </div>
+    <div class="transport">
+      <button class="btn btn-small" id="rpPlay">暂停</button>
+      <button class="btn btn-small" id="rpRestart">从头</button>
+      <input type="range" id="rpScrub" min="0" max="16" step="0.05" value="0" class="scrub">
+      <span class="time-readout" id="rpTime">0.0s / 16.0s</span>
+      <select id="rpSpeed" class="speed-select">
+        <option value="0.5">0.5×</option>
+        <option value="1" selected>1×</option>
+        <option value="2">2×</option>
+      </select>
+    </div>
+    <p class="replay-note">两段在 t=0 使用完全相同的灯角 / M1 / M2 读数。甲段舵手改变船首，船上所有镜架与设备作为刚体一起转动；乙段船不动，仅 M1 镜身转动——镜面转角经两次反射传递，末段光路对 M1 转角有约 2 倍增益且方向反号。拖动时间轴可逐帧核对每一次镜段相交。</p>
+  </div>
+</div>
+
+<!-- ============ 旧船录像 ============ -->
+<div class="modal-overlay" id="tapeModal">
+  <div class="modal modal-tape">
+    <header class="modal-head">
+      <h2>旧船录像 · TAPE-OLD-07（仅两根指针读数）</h2>
+      <button class="close-btn" data-close aria-label="关闭">×</button>
+    </header>
+    <div class="tape-crt">
+      <div class="tape-gauges">
+        <div class="gauge-box">
+          <div class="gauge" id="gaugeMast"></div>
+          <div class="gauge-digital"><span class="gauge-name" style="color:#ffd166">桅顶 · 中继镜指针</span><b id="tapeValMast">0.0°</b></div>
+        </div>
+        <div class="gauge-box">
+          <div class="gauge" id="gaugeDeck"></div>
+          <div class="gauge-digital"><span class="gauge-name" style="color:#7ef9ff">甲板 · 第二镜指针</span><b id="tapeValDeck">0.0°</b></div>
+        </div>
+      </div>
+      <canvas id="tapeChart" class="tape-chart"></canvas>
+      <div class="transport">
+        <button class="btn btn-small" id="tapePlay">播放</button>
+        <button class="btn btn-small" id="tapeRestart">重播</button>
+        <input type="range" id="tapeScrub" min="0" max="96" step="0.1" value="0" class="scrub">
+        <span class="time-readout" id="tapeTime">00:00 / 01:36</span>
+        <select id="tapeSpeed" class="speed-select">
+          <option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option>
+        </select>
+      </div>
+    </div>
+    <p class="tape-meta" id="tapeMeta"></p>
+    <div class="tape-files">
+      原始读数存档：
+      <a href="assets/old_voyage_log.csv" download>old_voyage_log.csv</a>
+      <a href="assets/old_voyage_log.json" download>old_voyage_log.json</a>
+      <span>（96 秒 · 10 Hz · 双通道角度）</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 岸景比对 ============ -->
+<div class="modal-overlay" id="shoreModal">
+  <div class="modal modal-wide">
+    <header class="modal-head">
+      <h2>原始岸景档案 A-17 · 与当前甲板岸景比对</h2>
+      <button class="close-btn" data-close aria-label="关闭">×</button>
+    </header>
+    <div class="compare" id="compareBox">
+      <img id="shoreOrig" src="assets/shore_original.svg" alt="保留的原始岸景 SVG">
+      <canvas id="shoreLive" class="compare-top"></canvas>
+      <div class="wipe-divider" id="wipeDivider"></div>
+      <input type="range" id="wipeRange" min="0" max="100" value="50" class="wipe-range" aria-label="擦除比对滑杆">
+      <span class="compare-tag tag-orig">原始岸景（档案 SVG）</span>
+      <span class="compare-tag tag-live">当前甲板视图实时渲染</span>
+    </div>
+    <p class="replay-note">拖动滑杆左右擦除：左侧为随关保留的原始岸景 <code>assets/shore_original.svg</code>，右侧为本局海图机位的实时渲染（与原始岸景共用 1280×820 世界坐标：浮岛、小帆、诱饵、岸线位置一致）。打开本窗时航程继续运行，可看到小帆滑行与摇摆。</p>
+  </div>
+</div>
+
+<!-- ============ 航程存档 ============ -->
+<div class="modal-overlay" id="saveModal">
+  <div class="modal modal-doc modal-save">
+    <header class="modal-head"><h2>航程存档</h2><button class="close-btn" data-close aria-label="关闭">×</button></header>
+    <div class="save-body">
+      <p>自动存档保存在本机浏览器（键 <code>crew-light-save-v1</code>），内容包括：鹭号船姿（位置/船首）、P1 与 P2 的全部输入角与锁定/追帆状态、照射累积、海图轨迹、失光复盘与日志。重新登船可从半途继续配合。</p>
+      <div class="save-info" id="saveInfo">当前暂无存档信息。</div>
+      <div class="save-actions">
+        <button class="btn btn-amber" id="saveNowBtn">立即保存当前航程</button>
+        <button class="btn" id="exportSaveBtn">导出存档 JSON</button>
+        <label class="btn file-btn">导入存档 JSON
+          <input type="file" id="importSaveInput" accept="application/json,.json" hidden>
+        </label>
+        <button class="btn btn-danger" id="clearSaveBtn">清除本机存档</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 胜利 ============ -->
+<div class="modal-overlay" id="victoryModal">
+  <div class="modal modal-victory">
+    <div class="victory-rays"></div>
+    <h2>真港已现 · 航线开通</h2>
+    <p class="start-lead">金色光斑轨迹在海图上拼出了真正可驶入的港口。两位岗位的配合让光束持续咬住了岸上小帆。</p>
+    <div class="victory-stats" id="victoryStats"></div>
+    <div class="start-actions">
+      <button class="btn btn-primary" id="victoryContinueBtn">继续自由航行</button>
+      <button class="btn btn-amber" id="victoryReplayBtn">去看对照回放</button>
+      <button class="btn btn-ghost" id="victorySaveBtn">保存这段航程</button>
+    </div>
+  </div>
+</div>
+
+<div id="toasts" class="toasts" aria-live="polite"></div>
+
+<script src="js/geo.js"></script>
+<script src="js/world.js"></script>
+<script src="js/render.js"></script>
+<script src="assets/old_voyage_log.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

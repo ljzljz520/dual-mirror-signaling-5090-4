@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="820" viewBox="0 0 1280 820" font-family=" 'Noto Serif SC', 'Songti SC', 'SimSun', serif">
+  <defs>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1d4e63"/>
+      <stop offset="0.55" stop-color="#173f52"/>
+      <stop offset="1" stop-color="#0f2c3c"/>
+    </linearGradient>
+    <linearGradient id="land" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#c9b184"/>
+      <stop offset="0.25" stop-color="#b89a68"/>
+      <stop offset="1" stop-color="#7d6a45"/>
+    </linearGradient>
+    <linearGradient id="rock" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6f7f72"/>
+      <stop offset="1" stop-color="#3c4a44"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4f7a52"/>
+      <stop offset="1" stop-color="#2f5238"/>
+    </linearGradient>
+    <radialGradient id="lampglow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff3c4" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#ffd166" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="paper">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 0.92  0 0 0 0 0.86  0 0 0 0 0.70  0 0 0 0.06 0"/>
+      <feComposite in2="SourceGraphic" operator="in"/>
+    </filter>
+  </defs>
+
+  <!-- 海面 -->
+  <rect width="1280" height="820" fill="url(#sea)"/>
+  <g stroke="#9fd8e8" stroke-opacity="0.18" stroke-width="2" fill="none" stroke-linecap="round">
+    <path d="M40 120 q22 -10 44 0 t44 0 t44 0"/>
+    <path d="M180 200 q22 -10 44 0 t44 0 t44 0"/>
+    <path d="M60 300 q26 -12 52 0 t52 0 t52 0"/>
+    <path d="M220 380 q22 -10 44 0 t44 0"/>
+    <path d="M60 520 q26 -12 52 0 t52 0 t52 0"/>
+    <path d="M300 600 q22 -10 44 0 t44 0 t44 0"/>
+    <path d="M120 700 q26 -12 52 0 t52 0"/>
+    <path d="M480 120 q22 -10 44 0 t44 0"/>
+    <path d="M520 470 q26 -12 52 0 t52 0"/>
+    <path d="M430 740 q22 -10 44 0 t44 0"/>
+  </g>
+
+  <!-- 远处雾霭 -->
+  <ellipse cx="1120" cy="120" rx="260" ry="90" fill="#dfe9e6" opacity="0.10"/>
+
+  <!-- 右侧岸线陆地（与海图同构） -->
+  <path d="M1006 -20 L1052 54 L1024 132 L1072 214 L1038 300 L1082 392 L1046 470 L1086 556 L1050 648 L1078 736 L1062 840 L1300 840 L1300 -20 Z"
+        fill="url(#land)" stroke="#5d4c30" stroke-width="3"/>
+  <path d="M1006 -20 L1052 54 L1024 132 L1072 214 L1038 300 L1082 392 L1046 470 L1086 556 L1050 648 L1078 736 L1062 840"
+        fill="none" stroke="#efe0b8" stroke-width="10" stroke-opacity="0.55"/>
+  <path d="M1006 -20 L1052 54 L1024 132 L1072 214 L1038 300 L1082 392 L1046 470 L1086 556 L1050 648 L1078 736 L1062 840"
+        fill="none" stroke="#7a6238" stroke-width="2" stroke-dasharray="14 10" opacity="0.8"/>
+
+  <!-- 北端被雾遮住的港汊（原图中尚不可辨） -->
+  <path d="M1040 150 q70 -34 128 -12 q40 16 70 -6 l0 64 q-70 26 -130 6 q-48 -16 -92 8 Z"
+        fill="#173f52" opacity="0.85" stroke="#8fa9a0" stroke-width="2" stroke-dasharray="6 8"/>
+  <text x="1150" y="120" text-anchor="middle" font-size="22" fill="#e8dcb8" opacity="0.75">雾中港汊 · 未显露</text>
+
+  <!-- 浮岛·螺 (648,232) -->
+  <g>
+    <polygon points="710,232 690,278 648,292 600,276 586,232 606,190 648,172 692,188" fill="url(#rock)" stroke="#26332e" stroke-width="3"/>
+    <polygon points="700,226 684,256 648,266 612,254 600,226 616,198 648,186 684,198" fill="url(#leaf)"/>
+    <path d="M648 186 q-4 -34 6 -52" stroke="#5b4326" stroke-width="7" fill="none"/>
+    <g fill="#3f6b46">
+      <path d="M654 134 q-34 -6 -52 14 q30 6 52 -6 Z"/>
+      <path d="M654 134 q30 -14 54 -2 q-26 18 -54 10 Z"/>
+      <path d="M654 134 q-6 -30 12 -46 q10 26 -6 48 Z"/>
+    </g>
+  </g>
+
+  <!-- 浮岛·礁 (852,690) -->
+  <g transform="translate(28,124)">
+    <polygon points="902,566 884,622 824,644 762,620 746,566 770,512 824,490 880,514" fill="url(#rock)" stroke="#26332e" stroke-width="3"/>
+    <polygon points="890,560 872,600 824,616 776,598 762,560 782,524 824,506 868,526" fill="url(#leaf)"/>
+    <path d="M824 508 q2 -40 -10 -60" stroke="#5b4326" stroke-width="8" fill="none"/>
+    <g fill="#3f6b46">
+      <path d="M814 448 q-38 -4 -58 18 q34 8 58 -8 Z"/>
+      <path d="M814 448 q34 -16 60 -4 q-28 20 -60 12 Z"/>
+      <path d="M814 448 q-2 -34 18 -50 q8 30 -12 52 Z"/>
+    </g>
+  </g>
+
+  <!-- 浮岛·菱 (560,648) -->
+  <g>
+    <polygon points="608,648 592,684 560,698 528,684 512,648 528,612 560,600 592,612" fill="url(#rock)" stroke="#26332e" stroke-width="3"/>
+    <polygon points="600,646 586,672 560,682 534,672 520,646 534,622 560,612 586,622" fill="url(#leaf)"/>
+  </g>
+
+  <!-- 游浮岛 (906,208) -->
+  <g opacity="0.95">
+    <polygon points="948,208 938,236 906,248 874,236 864,208 874,180 906,168 938,180" fill="url(#rock)" stroke="#26332e" stroke-width="3"/>
+    <polygon points="942,206 932,226 906,234 880,226 870,206 880,186 906,178 932,186" fill="url(#leaf)"/>
+  </g>
+
+  <!-- 鹭号（左侧船影） -->
+  <g transform="translate(250,430) rotate(2.9)">
+    <path d="M-150 0 Q-120 46 0 44 Q120 42 150 0 Q110 -34 0 -36 Q-110 -34 -150 0 Z"
+          fill="#5a3d2b" stroke="#2c1d12" stroke-width="4"/>
+    <path d="M-120 -6 Q0 -26 120 -6 L112 14 Q0 26 -112 14 Z" fill="#8a6238" stroke="#3a2817" stroke-width="2"/>
+    <rect x="-26" y="-96" width="10" height="70" fill="#4a3320"/>
+    <path d="M-21 -92 L-21 -30" stroke="#2c1d12" stroke-width="3"/>
+    <circle cx="-21" cy="-96" r="10" fill="url(#lampglow)"/>
+    <circle cx="-21" cy="-96" r="4.5" fill="#fff3c4"/>
+    <!-- M1 中继镜 -->
+    <line x1="34" y1="-30" x2="34" y2="6" stroke="#3a2817" stroke-width="5"/>
+    <line x1="14" y1="-46" x2="54" y2="-14" stroke="#ffd166" stroke-width="7" stroke-linecap="round"/>
+    <line x1="14" y1="-46" x2="54" y2="-14" stroke="#fff6d8" stroke-width="2" stroke-linecap="round"/>
+    <!-- M2 甲板镜 -->
+    <line x1="78" y1="26" x2="78" y2="52" stroke="#3a2817" stroke-width="5"/>
+    <line x1="52" y1="10" x2="104" y2="42" stroke="#7ef9ff" stroke-width="7" stroke-linecap="round"/>
+    <line x1="52" y1="10" x2="104" y2="42" stroke="#e8ffff" stroke-width="2" stroke-linecap="round"/>
+  </g>
+
+  <!-- 岸上滑行小帆（位于航迹中点） -->
+  <g transform="translate(1040,400)">
+    <line x1="0" y1="-78" x2="0" y2="18" stroke="#4a3320" stroke-width="6"/>
+    <path d="M4 -72 L4 -6 L62 -10 Z" fill="#f4f1de" stroke="#8a7f5c" stroke-width="3"/>
+    <path d="M4 -72 L4 -6 L62 -10 Z" fill="none" stroke="#c9b184" stroke-width="1.5" stroke-dasharray="6 5"/>
+    <path d="M-4 -66 L-4 -6 L-40 -12 Z" fill="#e3dcc0" stroke="#8a7f5c" stroke-width="2.5"/>
+    <rect x="-34" y="16" width="68" height="14" rx="6" fill="#6b4a2e" stroke="#3a2817" stroke-width="2"/>
+    <circle cx="-20" cy="34" r="10" fill="#2c1d12"/>
+    <circle cx="20" cy="34" r="10" fill="#2c1d12"/>
+    <circle cx="-20" cy="34" r="4" fill="#b89a68"/>
+    <circle cx="20" cy="34" r="4" fill="#b89a68"/>
+  </g>
+  <line x1="1040" y1="250" x2="1040" y2="556" stroke="#5d4c30" stroke-width="2" stroke-dasharray="4 10" opacity="0.7"/>
+
+  <!-- 旁边的诱饵假帆 (1058,600) -->
+  <g transform="translate(1058,600) rotate(-3)">
+    <line x1="0" y1="-52" x2="0" y2="14" stroke="#4a3320" stroke-width="5"/>
+    <path d="M3 -48 L3 -4 L40 -8 Z" fill="#b5533f" stroke="#6e2f22" stroke-width="3"/>
+    <rect x="-22" y="12" width="44" height="10" rx="5" fill="#5a3d2b"/>
+    <circle cx="-14" cy="26" r="7" fill="#2c1d12"/>
+    <circle cx="14" cy="26" r="7" fill="#2c1d12"/>
+    <text x="0" y="-60" text-anchor="middle" font-size="18" fill="#7a2e20">诱饵</text>
+  </g>
+
+  <!-- 档案边框与题签 -->
+  <rect x="14" y="14" width="1252" height="792" fill="none" stroke="#e8dcb8" stroke-width="4" opacity="0.8"/>
+  <rect x="28" y="28" width="330" height="74" rx="6" fill="#102a38" opacity="0.82" stroke="#c9b184" stroke-width="2"/>
+  <text x="46" y="60" font-size="26" fill="#f0e6c8" letter-spacing="3">原始岸景 · 档案 A-17</text>
+  <text x="46" y="88" font-size="17" fill="#9fd8e8">鹭号过浮岛水域前留存 · 供传光作业比对</text>
+  <text x="1240" y="792" text-anchor="end" font-size="16" fill="#e8dcb8" opacity="0.8">坐标与海图一致 1280×820</text>
+
+  <!-- 旧纸颗粒 -->
+  <rect width="1280" height="820" filter="url(#paper)" opacity="0.5"/>
+</svg>
